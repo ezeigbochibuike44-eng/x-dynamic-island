@@ -13,7 +13,7 @@ Privacy: no ads or analytics. Internet is used only for AI chat if you add a key
 4. If touches do not register, move the island lower with "From top".
 
 Before installing a newer debug APK, uninstall the old one.
-There is no "Hey Jarvis" wake word; long-press Home (assist app) instead.
+Say "Hey Jarvis" while the screen is on, wait for the island, then ask. The wake word runs offline with Vosk (Apache 2.0).
 
 ## Put it on GitHub from Termux
 

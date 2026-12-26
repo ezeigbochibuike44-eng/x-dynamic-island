@@ -11,8 +11,9 @@ android {
         applicationId = "com.xdynamicisland.app"
         minSdk = 28
         targetSdk = 33
-        versionCode = 3
-        versionName = "1.1.0"
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        versionCode = 4
+        versionName = "1.2.0"
     }
 
     buildTypes {
@@ -37,6 +38,10 @@ android {
 }
 
 dependencies {
+    implementation("net.java.dev.jna:jna:5.13.0@aar")
+    implementation("com.alphacephei:vosk-android:0.3.47") {
+        exclude(group = "net.java.dev.jna")
+    }
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
 }

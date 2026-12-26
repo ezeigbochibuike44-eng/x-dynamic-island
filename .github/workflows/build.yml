@@ -26,6 +26,21 @@ jobs:
         with:
           gradle-version: "8.2"
 
+      - name: Add the offline wake word model
+        run: |
+          curl -fsSL -o model.zip https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+          unzip -q model.zip
+          mkdir -p app/src/main/assets
+          mv vosk-model-small-en-us-0.15 app/src/main/assets/model-en-us
+          echo "small-en-us-0.15" > app/src/main/assets/model-en-us/uuid
+
+      - name: Test the wake phrase
+        continue-on-error: true
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq espeak-ng sox
+          pip install -q vosk
+          python tools/wake_test.py
+
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
 

@@ -18,6 +18,9 @@ class Prefs(context: Context) {
     var notifications: Boolean
         get() = p.getBoolean("notifications", true)
         set(v) = p.edit().putBoolean("notifications", v).apply()
+    var wakeWord: Boolean
+        get() = p.getBoolean("wake_word", true)
+        set(v) = p.edit().putBoolean("wake_word", v).apply()
     var haptics: Boolean
         get() = p.getBoolean("haptics", true)
         set(v) = p.edit().putBoolean("haptics", v).apply()

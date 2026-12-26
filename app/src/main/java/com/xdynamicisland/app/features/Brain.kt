@@ -14,7 +14,7 @@ class Brain(private val prefs: Prefs) {
         if (!prefs.apiUrl.startsWith("https://")) return "The AI address must start with https."
         var connection: HttpURLConnection? = null
         return try {
-            val messages = JSONArray().put(message("system", PERSONA))
+            val messages = JSONArray().put(message("system", PERSONA + " Today is " + java.util.Date() + "."))
             synchronized(history) { history.forEach { messages.put(message(it.first, it.second)) } }
             messages.put(message("user", question))
             val body = JSONObject().put("model", prefs.model).put("messages", messages)
@@ -51,6 +51,7 @@ class Brain(private val prefs: Prefs) {
 
     private companion object {
         const val PERSONA = "You are JARVIS, a concise British butler assistant. " +
-            "Reply in one to three short spoken sentences, without markdown."
+            "Answer any question helpfully in short spoken sentences, without markdown. " +
+            "Give more detail only when asked. Say so if you do not know."
     }
 }

@@ -33,18 +33,20 @@ class Commands(private val context: Context, private val timers: TimerControl) {
     fun run(raw: String): String? {
         val text = raw.lowercase(Locale.UK).trim()
             .removePrefix("hey jarvis").removePrefix("jarvis").trim()
+            .removePrefix("can you ").removePrefix("could you ").removePrefix("please ").trim()
+            .removeSuffix(" please")
         return when {
             Regex("\\b(stop|cancel)\\b.*\\b(timer|stopwatch)\\b").containsMatchIn(text) -> {
                 timers.stopClock()
                 if (IslandService.instance == null) NEED_ISLAND else "Stopped."
             }
-            text.contains("stopwatch") -> {
+            Regex("^(start )?(a |the )?stopwatch$|\\bstart\\b.*\\bstopwatch\\b").containsMatchIn(text) -> {
                 timers.startStopwatch()
                 if (IslandService.instance == null) NEED_ISLAND else "Stopwatch started."
             }
-            text.contains("timer") -> timer(text)
-            text.contains("alarm") -> alarm(text)
-            Regex("\\b(torch|flashlight)\\b").containsMatchIn(text) -> torch(!Regex("\\boff\\b").containsMatchIn(text))
+            Regex("\\b(set|start)\\b.*\\btimer\\b").containsMatchIn(text) -> timer(text)
+            Regex("\\b(set|wake)\\b.*\\b(alarm|me)\\b").containsMatchIn(text) -> alarm(text)
+            Regex("\\b(torch|flashlight)\\b.*\\b(on|off)\\b|\\b(on|off)\\b.*\\b(torch|flashlight)\\b").containsMatchIn(text) -> torch(!Regex("\\boff\\b").containsMatchIn(text))
             text.startsWith("open ") -> open(text.removePrefix("open ").trim())
             text.startsWith("launch ") -> open(text.removePrefix("launch ").trim())
             text.startsWith("call ") -> call(text.removePrefix("call ").trim())
@@ -56,7 +58,7 @@ class Commands(private val context: Context, private val timers: TimerControl) {
             text.contains("volume down") -> volume(AudioManager.ADJUST_LOWER)
             text == "what time is it" || text == "what's the time" -> "It is " + format("h:mm a") + "."
             text == "what's the date" || text == "what is today's date" -> "Today is " + format("EEEE, d MMMM") + "."
-            text.contains("battery") -> "Battery is at ${battery()} percent."
+            text.contains("battery level") || text.contains("my battery") || text == "battery" -> "Battery is at ${battery()} percent."
             text.startsWith("search ") -> search(text.removePrefix("search ").removePrefix("for ").trim())
             else -> null
         }

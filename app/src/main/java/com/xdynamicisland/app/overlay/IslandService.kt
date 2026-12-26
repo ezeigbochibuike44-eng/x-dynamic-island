@@ -30,6 +30,7 @@ import com.xdynamicisland.app.features.NotificationBridge
 import com.xdynamicisland.app.features.Prefs
 import com.xdynamicisland.app.features.TimerControl
 import com.xdynamicisland.app.features.Voice
+import com.xdynamicisland.app.features.WakeWord
 import com.xdynamicisland.app.ui.MainActivity
 import java.util.Locale
 import kotlin.concurrent.thread
@@ -41,6 +42,7 @@ class IslandService : Service(), TimerControl {
     private lateinit var view: IslandView
     private lateinit var params: WindowManager.LayoutParams
     private lateinit var voice: Voice
+    private lateinit var wake: WakeWord
     private lateinit var commands: Commands
     private lateinit var brain: Brain
     private lateinit var prefs: Prefs
@@ -67,6 +69,8 @@ class IslandService : Service(), TimerControl {
     private val events = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> wake.screenOff = true
+                Intent.ACTION_SCREEN_ON -> wake.screenOff = false
                 Intent.ACTION_POWER_CONNECTED -> showMessage("Charging", "${commands.battery()}%", emptyList(), 3000)
                 Intent.ACTION_POWER_DISCONNECTED -> showMessage("Unplugged", "${commands.battery()}%", emptyList(), 3000)
                 Intent.ACTION_HEADSET_PLUG -> if (!isInitialStickyBroadcast) {
@@ -102,6 +106,7 @@ class IslandService : Service(), TimerControl {
         windows = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         prefs = Prefs(this)
         voice = Voice(this)
+        wake = WakeWord(this) { listen() }
         commands = Commands(this, this)
         brain = Brain(prefs)
         view = IslandView(this)
@@ -124,6 +129,8 @@ class IslandService : Service(), TimerControl {
             addAction(Intent.ACTION_POWER_CONNECTED)
             addAction(Intent.ACTION_POWER_DISCONNECTED)
             addAction(Intent.ACTION_HEADSET_PLUG)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
         }
         registerReceiver(events, filter)
         (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).registerDefaultNetworkCallback(network)
@@ -142,6 +149,7 @@ class IslandService : Service(), TimerControl {
             attached = true
             showCompact()
         }
+        wake.enabled = prefs.wakeWord
         when (intent?.action) {
             ACTION_LISTEN -> listen()
             ACTION_REFRESH -> showCompact()
@@ -155,9 +163,14 @@ class IslandService : Service(), TimerControl {
         unregisterReceiver(events)
         (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(network)
         voice.shutdown()
+        wake.release()
         if (attached) windows.removeView(view)
         attached = false
         super.onDestroy()
+    }
+
+    fun setVoiceBusy(busy: Boolean) {
+        wake.voiceBusy = busy
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
