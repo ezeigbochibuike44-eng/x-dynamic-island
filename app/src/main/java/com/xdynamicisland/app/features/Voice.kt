@@ -16,6 +16,7 @@ import java.util.Locale
 /** Speech in and speech out. Use from the main thread only. */
 class Voice(private val context: Context) {
     private var recognizer: SpeechRecognizer? = null
+    private var session = 0
     private var ready = false
     private val main = Handler(Looper.getMainLooper())
     private val resumeWake = Runnable { IslandService.instance?.setVoiceBusy(false) }
@@ -47,24 +48,50 @@ class Voice(private val context: Context) {
             onError("No speech service. Install or enable the Google app.")
             return
         }
+        val id = session
+        // Give the wake word a moment to let go of the microphone.
+        main.postDelayed({ if (id == session) start(id, true, onLevel, onText, onError) }, 350)
+    }
+
+    private fun start(
+        id: Int,
+        mayRetry: Boolean,
+        onLevel: (Float) -> Unit,
+        onText: (String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        recognizer?.destroy()
         val r = SpeechRecognizer.createSpeechRecognizer(context)
         recognizer = r
+        var partial = ""
+        fun first(bundle: Bundle?) =
+            bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+
+        fun done(text: String, problem: String) {
+            session++
+            resumeSoon()
+            if (text.isBlank()) onError(problem) else onText(text)
+        }
+
         r.setRecognitionListener(object : RecognitionListener {
             override fun onResults(results: Bundle?) {
-                resumeSoon()
-                val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                if (text.isNullOrBlank()) onError("I did not catch that.") else onText(text)
+                if (id == session) done(first(results).ifBlank { partial }, "I heard nothing. Speak after the island opens.")
+            }
+
+            override fun onPartialResults(partialResults: Bundle?) {
+                first(partialResults).let { if (it.isNotBlank()) partial = it }
             }
 
             override fun onError(error: Int) {
-                resumeSoon()
-                onError(
-                    when (error) {
-                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Allow the microphone in the app."
-                        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Speech needs internet."
-                        else -> "I did not catch that."
-                    }
-                )
+                if (id != session) return
+                val retry = error == SpeechRecognizer.ERROR_NO_MATCH ||
+                    error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ||
+                    error == SpeechRecognizer.ERROR_CLIENT
+                if (partial.isBlank() && retry && mayRetry) {
+                    main.postDelayed({ if (id == session) start(id, false, onLevel, onText, onError) }, 400)
+                    return
+                }
+                done(partial, reason(error))
             }
 
             override fun onRmsChanged(rmsdB: Float) = onLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
@@ -72,14 +99,26 @@ class Voice(private val context: Context) {
             override fun onBeginningOfSpeech() {}
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {}
-            override fun onPartialResults(partialResults: Bundle?) {}
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
         r.startListening(
             Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         )
+    }
+
+    private fun reason(error: Int) = when (error) {
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+            "Microphone blocked. Allow it for this app and the Google app."
+        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Speech needs a better internet connection."
+        SpeechRecognizer.ERROR_AUDIO -> "The microphone is busy (error 3)."
+        SpeechRecognizer.ERROR_SERVER -> "Google speech server error (4)."
+        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "I heard no speech (error 6)."
+        SpeechRecognizer.ERROR_NO_MATCH -> "I could not make out the words (error 7)."
+        else -> "Speech failed (error $error)."
     }
 
     fun speak(text: String) {
@@ -90,6 +129,7 @@ class Voice(private val context: Context) {
     }
 
     fun cancel() {
+        session++
         recognizer?.destroy()
         recognizer = null
         resumeSoon()

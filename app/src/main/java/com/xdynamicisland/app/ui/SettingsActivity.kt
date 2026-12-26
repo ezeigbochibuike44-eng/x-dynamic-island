@@ -68,7 +68,7 @@ class SettingsActivity : AppCompatActivity() {
                 model.setText("openrouter/free")
             } else if (untouched && typed.startsWith("gsk_")) {
                 url.setText("https://api.groq.com/openai/v1/chat/completions")
-                toast("Now enter a Groq model name and save again")
+                model.setText("groq/compound")
             }
             prefs.apiKey = typed
             prefs.apiUrl = url.text.toString()
