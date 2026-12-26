@@ -15,7 +15,7 @@ import kotlin.math.sin
 
 /** Sound wave that moves only when a new microphone level arrives. */
 class WaveView(context: Context) : View(context) {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#4BD8FF") }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFFFFF") }
     private var level = 0.1f
     private var phase = 0f
 
@@ -44,13 +44,13 @@ class IslandView(context: Context) : LinearLayout(context) {
     private val buttons = LinearLayout(context).apply { gravity = Gravity.CENTER }
     private val glass = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
-        intArrayOf(Color.parseColor("#F2000000"), Color.parseColor("#F2101024"))
+        intArrayOf(Color.parseColor("#FF000000"), Color.parseColor("#FF171717"))
     )
 
     init {
         orientation = VERTICAL
         gravity = Gravity.CENTER
-        glass.setStroke((d).toInt().coerceAtLeast(1), Color.parseColor("#804BD8FF"))
+        glass.setStroke((d).toInt().coerceAtLeast(1), Color.parseColor("#33FFFFFF"))
         background = glass
         isClickable = true
         title.maxLines = 1
@@ -83,7 +83,7 @@ class IslandView(context: Context) : LinearLayout(context) {
         buttons.removeAllViews()
         buttons.visibility = if (actions.isEmpty()) GONE else VISIBLE
         actions.forEach { (name, run) ->
-            val b = text(13f, "#4BD8FF")
+            val b = text(13f, "#FFFFFF")
             b.text = name
             b.setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
             b.setOnClickListener { run() }

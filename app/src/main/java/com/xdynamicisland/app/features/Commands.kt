@@ -12,6 +12,7 @@ import android.os.BatteryManager
 import android.provider.AlarmClock
 import android.provider.ContactsContract
 import android.view.KeyEvent
+import com.xdynamicisland.app.overlay.IslandService
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -25,6 +26,9 @@ interface TimerControl {
 
 /** Handles phone commands on-device. Returns null when the sentence is not a command. */
 class Commands(private val context: Context, private val timers: TimerControl) {
+    private companion object {
+        const val NEED_ISLAND = "Turn the island on in Settings to use timers."
+    }
 
     fun run(raw: String): String? {
         val text = raw.lowercase(Locale.UK).trim()
@@ -32,11 +36,11 @@ class Commands(private val context: Context, private val timers: TimerControl) {
         return when {
             Regex("\\b(stop|cancel)\\b.*\\b(timer|stopwatch)\\b").containsMatchIn(text) -> {
                 timers.stopClock()
-                "Stopped."
+                if (IslandService.instance == null) NEED_ISLAND else "Stopped."
             }
             text.contains("stopwatch") -> {
                 timers.startStopwatch()
-                "Stopwatch started."
+                if (IslandService.instance == null) NEED_ISLAND else "Stopwatch started."
             }
             text.contains("timer") -> timer(text)
             text.contains("alarm") -> alarm(text)
@@ -75,6 +79,7 @@ class Commands(private val context: Context, private val timers: TimerControl) {
             }
         }
         if (seconds <= 0L || seconds > 86400L) return "Say, for example, set a timer for 5 minutes."
+        if (IslandService.instance == null) return NEED_ISLAND
         timers.startTimer(seconds)
         return "Timer set."
     }
