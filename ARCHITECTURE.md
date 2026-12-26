@@ -48,7 +48,7 @@ Packages are created when real code goes in, so there are no empty placeholder f
 | Notification access (Stage 4) | Read notifications and media sessions | Settings, Notification access (wizard opens the screen) |
 | Phone state (Stage 4) | Incoming-call display | Runtime prompt, optional |
 
-No Accessibility Service. No internet permission. No analytics.
+No Accessibility Service. No analytics. Microphone and contacts are used for voice commands; internet only for optional AI chat.
 
 ## Honest limits on Android 9
 

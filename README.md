@@ -2,8 +2,18 @@
 
 An iPhone-style Dynamic Island with a Liquid Glass look for Android, tuned for the Infinix S4 (Android 9, waterdrop notch).
 
-Status: Stage 1 of 8 (project foundation). The overlay arrives in Stage 2.
-Privacy: no ads, no analytics, no internet permission. Settings stay on the phone.
+Status: version 1.0 with the JARVIS voice assistant.
+Privacy: no ads or analytics. Internet is used only for AI chat if you add a key.
+
+## Using it
+
+1. Grant the permissions in the app, then tap "Turn island on".
+2. Long-press the island to talk. Tap it for music and battery.
+3. Try: "open WhatsApp", "set a timer for 5 minutes", "set an alarm for 7 AM", "torch on", "call Mum".
+4. If touches do not register, move the island lower with "From top".
+
+Before installing a newer debug APK, uninstall the old one.
+There is no "Hey Jarvis" wake word; long-press Home (assist app) instead.
 
 ## Put it on GitHub from Termux
 

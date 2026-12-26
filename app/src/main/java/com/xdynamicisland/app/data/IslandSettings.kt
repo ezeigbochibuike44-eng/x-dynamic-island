@@ -25,7 +25,7 @@ data class IslandSettings(
     companion object {
         const val DEFAULT_WIDTH_DP = 120
         const val DEFAULT_HEIGHT_DP = 30
-        const val DEFAULT_TOP_OFFSET_DP = 0
+        const val DEFAULT_TOP_OFFSET_DP = 26
         const val DEFAULT_HORIZONTAL_OFFSET_DP = 0
         const val DEFAULT_CORNER_RADIUS_DP = 15
 
