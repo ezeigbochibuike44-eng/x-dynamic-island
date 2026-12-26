@@ -41,6 +41,9 @@ jobs:
           pip install -q vosk
           python tools/wake_test.py
 
+      - name: Run unit tests
+        run: gradle testDebugUnitTest
+
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
 

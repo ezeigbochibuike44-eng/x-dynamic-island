@@ -43,6 +43,8 @@ class Brain(private val prefs: Prefs) {
                 while (history.size > 8) history.removeAt(0)
             }
             answer
+        } catch (e: java.net.UnknownHostException) {
+            "I am offline, sir. I can still open apps, call, set timers and alarms, and do sums."
         } catch (e: Exception) {
             "I could not reach the AI service, sir."
         } finally {

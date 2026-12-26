@@ -35,6 +35,8 @@ class Commands(private val context: Context, private val timers: TimerControl) {
             .removePrefix("hey jarvis").removePrefix("jarvis").trim()
             .removePrefix("can you ").removePrefix("could you ").removePrefix("please ").trim()
             .removeSuffix(" please")
+        Offline.smallTalk(text)?.let { return it }
+        Offline.sum(text)?.let { return it }
         return when {
             Regex("\\b(stop|cancel)\\b.*\\b(timer|stopwatch)\\b").containsMatchIn(text) -> {
                 timers.stopClock()
@@ -118,8 +120,10 @@ class Commands(private val context: Context, private val timers: TimerControl) {
         val pm = context.packageManager
         val apps = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
         fun label(i: Int) = apps[i].loadLabel(pm).toString().lowercase(Locale.UK)
-        val index = apps.indices.firstOrNull { label(it) == name }
-            ?: apps.indices.firstOrNull { name.length >= 3 && label(it).contains(name) }
+        val wanted = name.replace(" ", "").replace("'", "")
+        fun plain(i: Int) = label(i).replace(" ", "")
+        val index = apps.indices.firstOrNull { plain(it) == wanted }
+            ?: apps.indices.firstOrNull { wanted.length >= 3 && plain(it).contains(wanted) }
             ?: return "I could not find $name."
         val intent = pm.getLaunchIntentForPackage(apps[index].activityInfo.packageName)
         return if (intent != null && start(intent)) "Opening $name." else "I could not open $name."

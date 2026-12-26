@@ -8,7 +8,6 @@ import org.vosk.Model
 import org.vosk.Recognizer
 import org.vosk.android.RecognitionListener
 import org.vosk.android.SpeechService
-import org.vosk.android.StorageService
 
 /** Listens on the phone, offline, for "Hey Jarvis". Audio never leaves the device. */
 class WakeWord(private val context: Context, private val onWake: () -> Unit) : RecognitionListener {
@@ -49,25 +48,16 @@ class WakeWord(private val context: Context, private val onWake: () -> Unit) : R
     fun release() {
         released = true
         stop()
-        model?.close()
-        model = null
     }
 
     private fun load() {
         if (loading) return
         loading = true
-        StorageService.unpack(context, "model-en-us", "model", { loaded ->
+        SpeechModel.get(context) { loaded ->
             loading = false
-            if (released) {
-                loaded.close()
-            } else {
-                model = loaded
-                update()
-            }
-        }, { error ->
-            loading = false
-            Log.e(TAG, "Wake word model failed to load", error)
-        })
+            model = loaded
+            if (loaded != null) update()
+        }
     }
 
     private fun stop() {
