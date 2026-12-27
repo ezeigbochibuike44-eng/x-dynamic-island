@@ -59,7 +59,7 @@ class IslandService : Service(), TimerControl {
                 timerEnd = 0
                 buzz(600)
                 voice.speak("Your timer is done, sir.")
-                showMessage("Timer done", "", emptyList(), 10000)
+                showMessage("Timer done", "", emptyList(), 10000, AMBER)
             }
             if (!isExpanded) showCompact()
             if (timerEnd > 0 || stopwatchStart > 0) handler.postDelayed(this, 1000)
@@ -71,7 +71,7 @@ class IslandService : Service(), TimerControl {
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> wake.screenOff = true
                 Intent.ACTION_SCREEN_ON -> wake.screenOff = false
-                Intent.ACTION_POWER_CONNECTED -> showMessage("Charging", "${commands.battery()}%", emptyList(), 3000)
+                Intent.ACTION_POWER_CONNECTED -> showMessage("Charging", "${commands.battery()}%", emptyList(), 3000, GREEN)
                 Intent.ACTION_POWER_DISCONNECTED -> showMessage("Unplugged", "${commands.battery()}%", emptyList(), 3000)
                 Intent.ACTION_HEADSET_PLUG -> if (!isInitialStickyBroadcast) {
                     val on = intent.getIntExtra("state", 0) == 1
@@ -123,7 +123,11 @@ class IslandService : Service(), TimerControl {
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
-        ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL }
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
 
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_POWER_CONNECTED)
@@ -188,7 +192,8 @@ class IslandService : Service(), TimerControl {
         handler.removeCallbacks(collapse)
         isExpanded = false
         val s = (application as XApp).settings.load()
-        view.compact(clock(), s.cornerRadiusDp)
+        val label = clock()
+        view.compact(label, s.cornerRadiusDp, s.topOffsetDp == 0, if (label.isEmpty()) IDLE else AMBER)
         place(dp(s.widthDp), dp(s.heightDp))
     }
 
@@ -202,9 +207,13 @@ class IslandService : Service(), TimerControl {
         return String.format(Locale.UK, "%02d:%02d", seconds / 60, seconds % 60)
     }
 
-    private fun expand(title: String, body: String, listening: Boolean, actions: List<Pair<String, () -> Unit>>) {
+    private fun expand(
+        title: String, body: String, listening: Boolean,
+        actions: List<Pair<String, () -> Unit>>, accent: Int = BLUE
+    ) {
         handler.removeCallbacks(collapse)
-        view.expanded(title, body, listening, actions)
+        val attached = (application as XApp).settings.load().topOffsetDp == 0
+        view.expanded(title, body, listening, actions, attached, accent)
         place(resources.displayMetrics.widthPixels - dp(24), WindowManager.LayoutParams.WRAP_CONTENT)
         if (!isExpanded) {
             view.alpha = 0f
@@ -213,8 +222,10 @@ class IslandService : Service(), TimerControl {
         isExpanded = true
     }
 
-    fun showMessage(title: String, body: String, actions: List<Pair<String, () -> Unit>>, millis: Long) {
-        expand(title, body, false, actions)
+    fun showMessage(
+        title: String, body: String, actions: List<Pair<String, () -> Unit>>, millis: Long, accent: Int = BLUE
+    ) {
+        expand(title, body, false, actions, accent)
         handler.postDelayed(collapse, millis)
     }
 
@@ -234,7 +245,7 @@ class IslandService : Service(), TimerControl {
     private fun listen() {
         buzz(40)
         val id = ++request
-        expand("Listening…", "", true, listOf("Cancel" to { request++; voice.cancel(); showCompact() }))
+        expand("Listening…", "", true, listOf("Cancel" to { request++; voice.cancel(); showCompact() }), PURPLE)
         voice.listen(
             onLevel = { view.wave.setLevel(it) },
             onText = { answer(id, it) },
@@ -252,7 +263,7 @@ class IslandService : Service(), TimerControl {
             reply(local)
             return
         }
-        expand(question, "Thinking…", false, emptyList())
+        expand(question, "Thinking…", false, emptyList(), PURPLE)
         thread {
             val text = brain.ask(question)
             handler.post { if (id == request && instance === this) reply(text) }
@@ -262,7 +273,7 @@ class IslandService : Service(), TimerControl {
     private fun reply(text: String) {
         voice.speak(text)
         val actions = listOf<Pair<String, () -> Unit>>("Talk" to { listen() }, "Close" to { showCompact() })
-        showMessage("JARVIS", text, actions, (4000L + text.length * 60L).coerceAtMost(20000L))
+        showMessage("JARVIS", text, actions, (4000L + text.length * 60L).coerceAtMost(20000L), PURPLE)
     }
 
     override fun startTimer(seconds: Long) {
@@ -308,6 +319,11 @@ class IslandService : Service(), TimerControl {
     }
 
     companion object {
+        private const val IDLE = 0x33FFFFFF
+        private const val BLUE = 0xFF6FA8DC.toInt()
+        private const val GREEN = 0xFF40E0A0.toInt()
+        private const val AMBER = 0xFFFFB020.toInt()
+        private const val PURPLE = 0xFF9B7BFF.toInt()
         const val ACTION_LISTEN = "com.xdynamicisland.app.LISTEN"
         const val ACTION_REFRESH = "com.xdynamicisland.app.REFRESH"
         const val ACTION_STOP = "com.xdynamicisland.app.STOP"

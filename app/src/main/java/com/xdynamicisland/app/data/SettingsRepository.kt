@@ -43,10 +43,10 @@ class SettingsRepository(context: Context) {
     private companion object {
         const val PREFS_NAME = "xdi_settings"
         const val KEY_ENABLED = "enabled"
-        const val KEY_WIDTH = "width_dp"
-        const val KEY_HEIGHT = "height_dp"
-        const val KEY_TOP_OFFSET = "top_offset_dp"
+        const val KEY_WIDTH = "width_dp_v2"
+        const val KEY_HEIGHT = "height_dp_v2"
+        const val KEY_TOP_OFFSET = "top_offset_dp_v2"
         const val KEY_HORIZONTAL_OFFSET = "horizontal_offset_dp"
-        const val KEY_CORNER_RADIUS = "corner_radius_dp"
+        const val KEY_CORNER_RADIUS = "corner_radius_dp_v2"
     }
 }

@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
@@ -42,15 +41,11 @@ class IslandView(context: Context) : LinearLayout(context) {
     private val body = text(13f, "#C7C7D1")
     val wave = WaveView(context)
     private val buttons = LinearLayout(context).apply { gravity = Gravity.CENTER }
-    private val glass = GradientDrawable(
-        GradientDrawable.Orientation.TL_BR,
-        intArrayOf(Color.parseColor("#FF000000"), Color.parseColor("#FF171717"))
-    )
+    private val glass = NotchDrawable(d)
 
     init {
         orientation = VERTICAL
         gravity = Gravity.CENTER
-        glass.setStroke((d).toInt().coerceAtLeast(1), Color.parseColor("#33FFFFFF"))
         background = glass
         isClickable = true
         title.maxLines = 1
@@ -61,9 +56,18 @@ class IslandView(context: Context) : LinearLayout(context) {
         addView(buttons)
     }
 
-    fun compact(label: String, radiusDp: Int) {
-        glass.cornerRadius = radiusDp * d
-        setPadding((8 * d).toInt(), 0, (8 * d).toInt(), 0)
+    private fun shape(radius: Float, attached: Boolean, accent: Int) {
+        glass.radius = radius
+        glass.attached = attached
+        glass.accent = accent
+        glass.refresh()
+    }
+
+    fun compact(label: String, radiusDp: Int, attached: Boolean, accent: Int) {
+        shape(radiusDp * d, attached, accent)
+        val side = ((if (attached) 18 else 8) * d).toInt()
+        // Keep the text below the waterdrop notch.
+        setPadding(side, if (attached) (26 * d).toInt() else 0, side, 0)
         title.text = label
         title.textSize = 12f
         body.visibility = GONE
@@ -71,10 +75,13 @@ class IslandView(context: Context) : LinearLayout(context) {
         buttons.visibility = GONE
     }
 
-    fun expanded(heading: String, text: String, listening: Boolean, actions: List<Pair<String, () -> Unit>>) {
-        glass.cornerRadius = 28 * d
-        val pad = (14 * d).toInt()
-        setPadding(pad, pad, pad, pad)
+    fun expanded(
+        heading: String, text: String, listening: Boolean,
+        actions: List<Pair<String, () -> Unit>>, attached: Boolean, accent: Int
+    ) {
+        shape(28 * d, attached, accent)
+        val side = ((if (attached) 24 else 14) * d).toInt()
+        setPadding(side, ((if (attached) 32 else 14) * d).toInt(), side, (14 * d).toInt())
         title.text = heading
         title.textSize = 15f
         body.text = text

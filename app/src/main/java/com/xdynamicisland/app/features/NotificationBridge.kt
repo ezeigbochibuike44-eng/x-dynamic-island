@@ -24,7 +24,7 @@ class NotificationBridge : NotificationListenerService() {
             action.title.toString() to { send(action.actionIntent) }
         }
         val open = n.contentIntent?.let { intent -> listOf("Open" to { send(intent) }) }.orEmpty()
-        island.showMessage(title, body, if (isCall) actions else open, if (isCall) 30000L else 5000L)
+        island.showMessage(title, body, if (isCall) actions else open, if (isCall) 30000L else 5000L, if (isCall) 0xFF40E0A0.toInt() else 0xFF6FA8DC.toInt())
     }
 
     private fun send(intent: android.app.PendingIntent) {
